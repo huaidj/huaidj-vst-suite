@@ -1,0 +1,9 @@
+/build/
+/build-*/
+/CMakeUserPresets.json
+*.vst3
+*.exe
+*.dll
+*.pdb
+.DS_Store
+Thumbs.db

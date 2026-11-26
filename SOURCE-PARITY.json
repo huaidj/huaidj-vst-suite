@@ -1,0 +1,72 @@
+{
+  "version": "0.4.6",
+  "original_toolchain": {
+    "audio_plugin_coder": "a1852d2ba6f7ee0aa212acd755bb0bdf3ecc147a",
+    "juce_version": "9.0.1",
+    "juce_commit": "e18f7f506c0b96f2c738a0bcd7fe6467a5005ad8",
+    "platform": "Windows x64"
+  },
+  "approved_source_sha256": {
+    "Source/HuaiDJColours.h": "03d5fe703d97c19c4220563d5274bb7ab78bd93d58a924290efd795af5b08339",
+    "Source/HuaiDJHelp.h": "54e3e306e31f176c71ea16b9fd44f4bd9e88f8b926c3e87d769be553e01fa3ad",
+    "Source/HuaiDJV4Assets.h": "402a7521c7d9fb3b89768cb95895a30fb47bb8cf271eebb4daa2f98d32941e79",
+    "Source/MasherDsp.cpp": "bdcb811a58e2d3063123a9a6d86614883269f3bb732427ffbf9d7733a21ac45d",
+    "Source/MasherDsp.h": "2373cc5c2f9d1c03ebf0f36c621245a21c2be8f3e7d4a1eea9925333d33e3cdd",
+    "Source/PluginEditor.cpp": "9e36e059b4134ee530980833869139d3c178adc7747931e6b21663cb29fe7a0c",
+    "Source/PluginEditor.h": "02b5a1da7de5dbb874c5469042a58f434c07a8b0319bfac94faea101060c0970",
+    "Source/PluginProcessor.cpp": "ff9816db8d5a5eb1fc50aee80349ea4e94bf7e9c352d6835678e9fafef1962c4",
+    "Source/PluginProcessor.h": "dcfe376c71730f0297b3093a59721ae5348749162dd2b182798e3836a4a578da"
+  },
+  "vst3_identity": [
+    {
+      "product": "HuaiDJ Sample Morph",
+      "target": "MasherSampleMorph",
+      "dsp_mode": 0,
+      "manufacturer_code": "Mshr",
+      "plugin_code": "Msmp",
+      "bundle_id": "local.masher.MasherSampleMorph",
+      "component_cid": "ABCDEF019182FAEB4D7368724D736D70",
+      "controller_cid": "ABCDEF011234ABCD4D7368724D736D70"
+    },
+    {
+      "product": "HuaiDJ Deep Current",
+      "target": "MasherDeepCurrent",
+      "dsp_mode": 1,
+      "manufacturer_code": "Mshr",
+      "plugin_code": "Mcur",
+      "bundle_id": "local.masher.MasherDeepCurrent",
+      "component_cid": "ABCDEF019182FAEB4D7368724D637572",
+      "controller_cid": "ABCDEF011234ABCD4D7368724D637572"
+    },
+    {
+      "product": "HuaiDJ Fragment Reply",
+      "target": "MasherFragmentReply",
+      "dsp_mode": 2,
+      "manufacturer_code": "Mshr",
+      "plugin_code": "Mfrg",
+      "bundle_id": "local.masher.MasherFragmentReply",
+      "component_cid": "ABCDEF019182FAEB4D7368724D667267",
+      "controller_cid": "ABCDEF011234ABCD4D7368724D667267"
+    },
+    {
+      "product": "HuaiDJ Dub Relay",
+      "target": "MasherDubRelay",
+      "dsp_mode": 3,
+      "manufacturer_code": "Mshr",
+      "plugin_code": "Mdub",
+      "bundle_id": "local.masher.MasherDubRelay",
+      "component_cid": "ABCDEF019182FAEB4D7368724D647562",
+      "controller_cid": "ABCDEF011234ABCD4D7368724D647562"
+    },
+    {
+      "product": "HuaiDJ Tape Loom",
+      "target": "MasherTapeLoom",
+      "dsp_mode": 4,
+      "manufacturer_code": "Mshr",
+      "plugin_code": "Mtpl",
+      "bundle_id": "local.masher.MasherTapeLoom",
+      "component_cid": "ABCDEF019182FAEB4D7368724D74706C",
+      "controller_cid": "ABCDEF011234ABCD4D7368724D74706C"
+    }
+  ]
+}
