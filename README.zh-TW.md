@@ -1,6 +1,6 @@
 # HuaiDJ VST3 套件 0.4.6
 
-[English](README.md)
+[English](README.md) · [简体中文](README.zh-CN.md) · 繁體中文
 
 五款 HuaiDJ 音訊效果器共用 DSP 核心與原生 JUCE 編輯器。本原始碼版本保留已驗證的 0.4.6 C++ 實作、VST3 類別 ID、廠商碼 `Mshr` 與原有套件 ID。
 
