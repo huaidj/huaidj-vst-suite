@@ -86,6 +86,7 @@ void MasherProcessor::requestHome() {
 }
 void MasherProcessor::processBlock(juce::AudioBuffer<float>& b,juce::MidiBuffer& midi) {
     juce::ScopedNoDenormals noDenormals; midi.clear();
+    juce::Thread::sleep(25);
     if(!sampleRateSupported)return;
     if(b.getNumChannels()<2) return;
     for(int c=2;c<b.getNumChannels();++c)b.clear(c,0,b.getNumSamples());
