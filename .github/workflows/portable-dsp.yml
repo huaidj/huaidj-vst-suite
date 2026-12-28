@@ -20,3 +20,39 @@ jobs:
       - run: cmake -S . -B build-dsp -DCMAKE_BUILD_TYPE=Release -DHUAIDJ_BUILD_VST3=OFF -DBUILD_TESTING=ON
       - run: cmake --build build-dsp --config Release --parallel 2
       - run: ctest --test-dir build-dsp -C Release --output-on-failure
+  dub-relay-vst3-build:
+    runs-on: ${{ matrix.os }}
+    needs: offline-dsp
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-15]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: juce-framework/JUCE
+          ref: e18f7f506c0b96f2c738a0bcd7fe6467a5005ad8
+          path: _juce
+          persist-credentials: false
+      - run: cmake -S . -B build-vst -DCMAKE_BUILD_TYPE=Release -DHUAIDJ_BUILD_VST3=ON -DHUAIDJ_JUCE_PATH=_juce -DBUILD_TESTING=OFF
+      - run: cmake --build build-vst --config Release --target MasherDubRelay_VST3 --parallel 2
+      - name: Verify macOS bundle, not a Live host test
+        if: runner.os == 'macOS'
+        run: |
+          set -e
+          BUNDLE=$(find build-vst -type d -name '*.vst3' -print -quit)
+          test -n "$BUNDLE"
+          plutil -lint "$BUNDLE/Contents/Info.plist"
+          test -n "$(find "$BUNDLE/Contents/MacOS" -type f -perm -111 -print -quit)"
+      - name: Verify Windows bundle, not a Live host test
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $bundle = Get-ChildItem build-vst -Directory -Filter *.vst3 -Recurse | Select-Object -First 1
+          if (!$bundle) { throw 'No VST3 bundle' }
+          $binary = Get-ChildItem $bundle.FullName -File -Filter *.vst3 -Recurse | Select-Object -First 1
+          if (!$binary -or $binary.Length -le 0) { throw 'Missing VST3 module' }
