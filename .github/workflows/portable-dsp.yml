@@ -1,0 +1,22 @@
+name: Portable VST DSP baseline
+on:
+  push:
+    branches: [ci/portable-dsp-baseline]
+  pull_request:
+    paths: ['Source/**', 'tests/**', 'CMakeLists.txt', '.github/workflows/portable-dsp.yml']
+permissions:
+  contents: read
+jobs:
+  offline-dsp:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-15, ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: cmake -S . -B build-dsp -DCMAKE_BUILD_TYPE=Release -DHUAIDJ_BUILD_VST3=OFF -DBUILD_TESTING=ON
+      - run: cmake --build build-dsp --config Release --parallel 2
+      - run: ctest --test-dir build-dsp -C Release --output-on-failure
