@@ -2,7 +2,8 @@
 #include "PluginEditor.h"
 #include <cmath>
 #include <algorithm>
-#include <charconv>
+#include <locale>
+#include <sstream>
 #include <set>
 
 namespace {
@@ -190,9 +191,18 @@ void MasherProcessor::setStateInformation(const void* data,int bytes) {
         if(schema==1&&(id=="motifdepth"||id=="motifrate"))return;
         const auto raw=child->getStringAttribute("value");
         if(!p||raw.isEmpty()||!seen.insert(id).second)return;
-        const auto utf8=raw.toUTF8();const auto* start=utf8.getAddress();const auto* end=start+raw.getNumBytesAsUTF8();
-        double v=0;const auto parsed=std::from_chars(start,end,v);
-        if(parsed.ec!=std::errc{}||parsed.ptr!=end)return;
+        // This is host preset restoration, not the audio callback. Keep strict,
+        // locale-independent parsing on standard libraries without floating from_chars.
+        const auto token=raw.toStdString();
+        if(token.front()=='+')return;
+        std::istringstream input(token);
+        input.imbue(std::locale::classic());
+        double v=0;
+        if(!(input>>std::noskipws>>v)||!input.eof())return;
+        if(v==0.0) {
+            const auto significand=token.substr(0,token.find_first_of("eE"));
+            if(significand.find_first_of("123456789")!=std::string::npos)return;
+        }
         const auto range=p->getNormalisableRange();
         if(!std::isfinite(v)||v<range.start||v>range.end)return;
         restored.emplace_back(p,range.snapToLegalValue(static_cast<float>(v)));
