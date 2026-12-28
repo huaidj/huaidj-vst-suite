@@ -44,15 +44,16 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           set -e
-          BUNDLE=$(find build-vst -type d -name '*.vst3' -print -quit)
-          test -n "$BUNDLE"
+          BUNDLE="build-vst/MasherDubRelay_artefacts/Release/VST3/HuaiDJ Dub Relay.vst3"
+          MODULE="$BUNDLE/Contents/MacOS/HuaiDJ Dub Relay"
           plutil -lint "$BUNDLE/Contents/Info.plist"
-          test -n "$(find "$BUNDLE/Contents/MacOS" -type f -perm -111 -print -quit)"
+          test -s "$MODULE"
+          lipo "$MODULE" -verify_arch "$(uname -m)"
       - name: Verify Windows bundle, not a Live host test
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $bundle = Get-ChildItem build-vst -Directory -Filter *.vst3 -Recurse | Select-Object -First 1
+          $bundle = Get-ChildItem build-vst/MasherDubRelay_artefacts -Directory -Filter "HuaiDJ Dub Relay.vst3" -Recurse | Select-Object -First 1
           if (!$bundle) { throw 'No VST3 bundle' }
           $binary = Get-ChildItem $bundle.FullName -File -Filter *.vst3 -Recurse | Select-Object -First 1
           if (!$binary -or $binary.Length -le 0) { throw 'Missing VST3 module' }
