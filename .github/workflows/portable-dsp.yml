@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, macos-15, ubuntu-24.04]
+        os: [windows-2022, macos-15, macos-15-intel, ubuntu-24.04]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, macos-15]
+        os: [windows-2022, macos-15, macos-15-intel]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -48,7 +48,13 @@ jobs:
           MODULE="$BUNDLE/Contents/MacOS/HuaiDJ Dub Relay"
           plutil -lint "$BUNDLE/Contents/Info.plist"
           test -s "$MODULE"
-          lipo "$MODULE" -verify_arch "$(uname -m)"
+          case "${{ matrix.os }}" in
+            macos-15) expected=arm64 ;;
+            macos-15-intel) expected=x86_64 ;;
+            *) exit 1 ;;
+          esac
+          test "$(uname -m)" = "$expected"
+          lipo "$MODULE" -verify_arch "$expected"
       - name: Verify Windows bundle, not a Live host test
         if: runner.os == 'Windows'
         shell: pwsh
