@@ -47,20 +47,24 @@ def stage(juce, out):
     header = dst / 'Source/PluginProcessor.h'
     marker = '    MasherProcessor();'
     header.write_text(once(header.read_text(), marker, marker + '''
-    void renderDub(juce::AudioBuffer<float>&, juce::MidiBuffer&, std::optional<float> outputDb);'''))
+    void renderDub(juce::AudioBuffer<float>&, juce::MidiBuffer&, std::optional<float> outputDb, int hostFrames);'''))
     source = dst / 'Source/PluginProcessor.cpp'
     sig = 'void MasherProcessor::processBlock(juce::AudioBuffer<float>& b,juce::MidiBuffer& midi) {'
     processor = once(source.read_text(), sig, sig + '''
-    renderDub(b, midi, std::nullopt);
+    renderDub(b, midi, std::nullopt, b.getNumSamples());
 }
 
 void renderDubSlice(juce::AudioProcessor& p, juce::AudioBuffer<float>& b,
-                    juce::MidiBuffer& midi, std::optional<float> outputDb) {
+                    juce::MidiBuffer& midi, std::optional<float> outputDb, int hostFrames) {
     static_assert(MASHER_MODE == 3);
-    static_cast<MasherProcessor&>(p).renderDub(b, midi, outputDb);
+    static_cast<MasherProcessor&>(p).renderDub(b, midi, outputDb, hostFrames);
 }
 
-void MasherProcessor::renderDub(juce::AudioBuffer<float>& b, juce::MidiBuffer& midi, std::optional<float> outputDb) {''')
+void MasherProcessor::renderDub(juce::AudioBuffer<float>& b, juce::MidiBuffer& midi, std::optional<float> outputDb, int hostFrames) {''')
+    # A shorter Output slice must not lower the seek threshold after bypass.
+    # Keep expectedBeat advancement tied to the actual rendered slice.
+    processor = once(processor, '2.0*b.getNumSamples()*ctx.bpm/(60*sr)',
+                     '2.0*hostFrames*ctx.bpm/(60*sr)')
     source.write_text(once(processor, 'p.outputDb=value(Output);',
                            'p.outputDb=outputDb.has_value() ? *outputDb : value(Output);'))
 
@@ -69,7 +73,7 @@ void MasherProcessor::renderDub(juce::AudioBuffer<float>& b, juce::MidiBuffer& m
 #if JucePlugin_PluginCode != 0x4d647562 || JucePlugin_WantsMidiInput || JucePlugin_ProducesMidiOutput
  #error This staging tree is for Dub Relay only
 #endif
-void renderDubSlice(juce::AudioProcessor&, juce::AudioBuffer<float>&, juce::MidiBuffer&, std::optional<float>);
+void renderDubSlice(juce::AudioProcessor&, juce::AudioBuffer<float>&, juce::MidiBuffer&, std::optional<float>, int);
 namespace juce
 {''')
     marker = '    void processParameterChanges (Vst::IParameterChanges& paramChanges)'

@@ -152,10 +152,10 @@ struct Unit{
         ep->disconnect(cp);cp->disconnect(ep);e->setComponentHandler(nullptr);
         e->terminate();c->terminate();
     }
-    PCM render(int n,Changes* ch=nullptr,int from=0,ProcessContext* ctx=nullptr,bool alias=false){
+    PCM render(int n,Changes* ch=nullptr,int from=0,ProcessContext* ctx=nullptr,bool alias=false,bool silent=false){
         need(active&&n>=1&&n<=512,"render bounds");
         if(ch)for(auto& q:ch->q)for(auto& [off,v]:q->points)need(off>=0&&off<n&&v>=0&&v<=1,"point bounds");
-        auto x=stimulus(n,from);PCM y(2*n,NAN);float* in[]={x.data(),x.data()+n};float* out[]={y.data(),y.data()+n};
+        auto x=silent?PCM(2*n,0.f):stimulus(n,from);PCM y(2*n,NAN);float* in[]={x.data(),x.data()+n};float* out[]={y.data(),y.data()+n};
         AudioBusBuffers a{},b{};a.numChannels=b.numChannels=2;a.channelBuffers32=in;b.channelBuffers32=alias?in:out;
         ProcessData data{};data.processMode=kRealtime;data.symbolicSampleSize=kSample32;
         data.numInputs=data.numOutputs=1;data.inputs=&a;data.outputs=&b;data.numSamples=n;
@@ -213,6 +213,59 @@ PCM render(Module& module,const Test& t,bool split,bool reverse=false,bool alias
     u.stop();
     return block;
 }
+// The delay is excited only before bypass. Any output after release must
+// come from its history. Keep engine input identical in the no-gap control.
+PCM releaseTail(Module& m, int dryFrames, bool stepped, int jumpFrames=0, int block=512){
+    Unit u(m);
+    u.start(48000);
+    ProcessContext ctx{};
+    ctx.state=ProcessContext::kPlaying|ProcessContext::kTempoValid|ProcessContext::kProjectTimeMusicValid;
+    ctx.sampleRate=48000;ctx.tempo=120;
+    int cursor=0;
+    auto run=[&](int frames,Changes* changes,bool silent){
+        ctx.projectTimeSamples=cursor;
+        ctx.projectTimeMusic=4+cursor/24000.0;
+        cursor+=frames;
+        return u.render(frames,changes,0,&ctx,false,silent);
+    };
+    run(512,nullptr,false);
+    // First 3/4-beat tap at 18000 active frames, 32 frames into release.
+    while(cursor<17968)run(std::min(512,17968-cursor),nullptr,true);
+    if(dryFrames){
+        Changes dry;dry.add(u.bypass,{{0,1}});
+        need(delta(run(dryFrames,&dry,true),PCM(2*dryFrames))==0,"dry interval");
+    }
+    cursor+=jumpFrames;
+    Changes resume;
+    resume.add(u.bypass,{{0,0}});
+    if(stepped)resume.add(u.output,{{0,.625},{63,.625},{64,.125},{191,.125},{192,.625}});
+    auto tail=run(block,&resume,true);
+    auto next=run(512,nullptr,true);
+    tail.insert(tail.end(),next.begin(),next.end());
+    u.stop();
+    return tail;
+}
+
+void checkRelease(Module& m){
+    const auto ref=releaseTail(m,0,true);
+    const auto flat=releaseTail(m,512,false);
+    const auto stepped=releaseTail(m,512,true);
+    const PCM silence(ref.size());
+    const auto peak=delta(ref,silence);
+    const auto error=delta(ref,stepped);
+    report("tail_control_peak",peak);
+    report("tail_flat_peak",delta(flat,silence));
+    report("tail_step_peak",delta(stepped,silence));
+    report("tail_error",error);
+    need(peak>1e-5 && delta(flat,silence)>1e-5,"missing control tail");
+    need(delta(ref,flat)>1e-6,"Output step did not affect tail");
+    // Both jumps exceed the original block tolerance but stay below the
+    // engine's independent 0.05-beat guard. Do not mask a genuine seek.
+    need(delta(releaseTail(m,0,true,1104),silence)==0,"seek retained stale echo");
+    need(delta(releaseTail(m,0,true,720,256),PCM(2*(256+512)))==0,"short-block seek");
+    need(error<=1e-6,"Output slicing cleared the echo after bypass");
+}
+
 void check(Module& m,bool candidate){
     {
         Unit u(m);
@@ -264,6 +317,7 @@ void check(Module& m,bool candidate){
         need(delta(actual,render(m,t,false))<=1e-6,"context or mixed-lane fallback");
     }
     report("fallback_cases",8);
+    if(candidate)checkRelease(m);
 }
 int main(int argc,char** argv){
     try{

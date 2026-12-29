@@ -38,7 +38,7 @@ for variant in baseline candidate; do
   so="$b/MasherDubRelay_artefacts/RelWithDebInfo/VST3/HuaiDJ Dub Relay.vst3/Contents/x86_64-linux/HuaiDJ Dub Relay.so"
   timeout 30 "$WORK/host-probe" "$so" "$variant" >"$b/probe.txt"
   grep '^param ' "$b/probe.txt" >"$b/catalogue.txt"
-  tail -11 "$b/probe.txt"
+  grep -v '^param ' "$b/probe.txt"
 done
 diff "$WORK"/{baseline,candidate}/catalogue.txt
 ~~~
@@ -71,6 +71,17 @@ absolute error must be <= 1e-6. Baseline must reproduce misses on the first four
 Eight legacy controls cover a ramp, mixed steps/ramp, missing anchor, repeated
 offset, 65 points, playing cycle, extra Mix and missing tempo. The separate
 Dub DSP executable must retain all nine tests. Compare all 17 parameter entries.
+
+The Linux host build also checks that JUCE's macOS Point macro cannot
+rewrite the helper. This preprocessing check does not replace a macOS build.
+On the candidate, excite the delay at 48 kHz / 120 BPM, feed silence, bypass
+512 frames and resume with a 64-frame initial Output plateau. Compare the
+release block and the next block against the same active input without the
+bypass gap. Both must retain a measurable echo and match within 1e-6.
+Use the original host block length for the existing seek tolerance, but
+advance PPQ by the rendered slice. Real jumps of 1104 and 720 frames for
+512- and 256-frame blocks must still clear the old echo. Long bypass gaps
+remain subject to the processor and engine's existing discontinuity guards.
 
 Rollback by using the original checkout and JUCE in a fresh build directory.
 Keep this experimental until real-time deadline, concurrent Home/GUI interaction,

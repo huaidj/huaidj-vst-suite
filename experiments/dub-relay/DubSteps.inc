@@ -3,10 +3,10 @@
 // through its own parameter/state machinery once per block.
 struct DubSteps
 {
-    struct Point { int offset; float value; };
+    struct DubStepEvent { int offset; float value; };
     struct Lane
     {
-        Point points[64];
+        DubStepEvent points[64];
         int count = 0;
     };
     Lane output, bypass;
@@ -121,7 +121,7 @@ void renderDubSteps (AudioBuffer<float>& audio, const DubSteps& steps)
         if (dry)
             pluginInstance->processBlockBypassed (view, midiBuffer);
         else
-            ::renderDubSlice (*pluginInstance, view, midiBuffer, output);
+            ::renderDubSlice (*pluginInstance, view, midiBuffer, output, n);
         pos = next;
     }
     processContext = start;
