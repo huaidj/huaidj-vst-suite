@@ -57,3 +57,31 @@ jobs:
           if (!$bundle) { throw 'No VST3 bundle' }
           $binary = Get-ChildItem $bundle.FullName -File -Filter *.vst3 -Recurse | Select-Object -First 1
           if (!$binary -or $binary.Length -le 0) { throw 'Missing VST3 module' }
+      - name: Validate Dub Relay in a headless VST3 host on macOS
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$(mktemp -d)"
+          curl --fail --location --retry 3 --silent --show-error -o "$root/pluginval.zip" \
+            https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_macOS.zip
+          ditto -x -k "$root/pluginval.zip" "$root"
+          validator="$(find "$root" -type f -path '*/Contents/MacOS/pluginval' -print -quit)"
+          test -x "$validator"
+          bundle="$GITHUB_WORKSPACE/build-vst/MasherDubRelay_artefacts/Release/VST3/HuaiDJ Dub Relay.vst3"
+          "$validator" --strictness-level 5 "$bundle"
+      - name: Validate Dub Relay in a headless VST3 host on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP "pluginval-release"
+          New-Item -ItemType Directory -Path $root | Out-Null
+          $zip = Join-Path $root "pluginval.zip"
+          Invoke-WebRequest -Uri "https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip" -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $root
+          $validator = Get-ChildItem $root -File -Filter pluginval.exe -Recurse | Select-Object -First 1
+          if (!$validator) { throw "pluginval executable missing" }
+          $bundle = Get-ChildItem build-vst/MasherDubRelay_artefacts -Directory -Filter "HuaiDJ Dub Relay.vst3" -Recurse | Select-Object -First 1
+          if (!$bundle) { throw "Dub Relay VST3 bundle missing" }
+          & $validator.FullName --strictness-level 5 $bundle.FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
